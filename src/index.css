@@ -28,6 +28,10 @@
   --color-obsidian: oklch(0.205 0.018 260);
   --color-obsidian-card: oklch(0.265 0.020 260);
   --color-obsidian-rule: oklch(0.345 0.020 260);
+  --color-poster-navy: oklch(0.185 0.036 258);
+  --color-poster-navy-card: oklch(0.235 0.038 258);
+  --color-poster-navy-rule: oklch(0.330 0.038 258);
+  --color-poster-red: oklch(0.625 0.228 25.5);
 
   /* Single Brand Accent: Crisp Lotte Himart Crimson Red */
   --color-accent: oklch(0.545 0.218 25.5);
