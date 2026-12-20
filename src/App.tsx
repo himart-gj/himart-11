@@ -26,6 +26,40 @@ import { HERO_SHOWROOM_DATA_URI } from './heroShowroomArt';
 type BenefitHubTab = 'hifreed' | 'mvno' | 'subscription';
 type ShowroomViewMode = 'floor' | 'exterior';
 
+interface NewYearPromoState {
+  isVisible: boolean;
+  countdownLabel: string;
+}
+
+const PROMO_START_KST_MS = Date.parse('2027-01-01T00:00:00+09:00');
+const PROMO_END_DAY_KST_MS = Date.parse('2027-01-10T00:00:00+09:00');
+const PROMO_HIDE_AFTER_KST_MS = Date.parse('2027-01-10T23:59:59+09:00');
+const MS_PER_DAY = 86_400_000;
+
+function getNewYearPromoState(nowMs: number = Date.now()): NewYearPromoState {
+  if (nowMs > PROMO_HIDE_AFTER_KST_MS) {
+    return { isVisible: false, countdownLabel: '' };
+  }
+  // Compute KST calendar midnight in UTC+9 epoch for exact D-N day difference
+  const kstShifted = new Date(nowMs + 9 * 3600 * 1000);
+  const kstTodayStartMs =
+    Date.UTC(kstShifted.getUTCFullYear(), kstShifted.getUTCMonth(), kstShifted.getUTCDate()) - 9 * 3600 * 1000;
+
+  if (nowMs < PROMO_START_KST_MS) {
+    const daysUntilOpen = Math.max(1, Math.round((PROMO_START_KST_MS - kstTodayStartMs) / MS_PER_DAY));
+    return {
+      isVisible: true,
+      countdownLabel: `오픈까지 D-${daysUntilOpen}`,
+    };
+  }
+
+  const daysUntilEnd = Math.max(0, Math.round((PROMO_END_DAY_KST_MS - kstTodayStartMs) / MS_PER_DAY));
+  return {
+    isVisible: true,
+    countdownLabel: `1월 10일 마감까지 D-${daysUntilEnd}`,
+  };
+}
+
 function getStoreOpenStatus(): { isOpen: boolean; shortLabel: string; detailLabel: string } {
   try {
     const parts = new Intl.DateTimeFormat('en-GB', {
@@ -60,6 +94,15 @@ function getStoreOpenStatus(): { isOpen: boolean; shortLabel: string; detailLabe
 
 export default function App() {
   const openStatus = useMemo(() => getStoreOpenStatus(), []);
+  const [promoState, setPromoState] = useState<NewYearPromoState>(() => getNewYearPromoState());
+
+  useEffect(() => {
+    setPromoState(getNewYearPromoState());
+    const timer = window.setInterval(() => {
+      setPromoState(getNewYearPromoState());
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Showroom Tour States (A/B Building, 1F/2F, Exterior Toggle, 14 Corners)
   const [showroomViewMode, setShowroomViewMode] = useState<ShowroomViewMode>('floor');
@@ -189,6 +232,16 @@ export default function App() {
         window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
       }
     }, 60);
+  };
+
+  const handlePromoBannerReserve = () => {
+    setSelectedServiceId('appliance');
+    setBookingSubmitted(false);
+    trackMetaEvent('InitiateCheckout', {
+      content_name: '새해 첫 오픈 7품목 한정 패키지 사전예약',
+      content_category: 'appliance',
+    });
+    scrollToForm();
   };
 
   const scrollToSection = (sectionId: string) => {
@@ -530,6 +583,81 @@ export default function App() {
       </header>
 
       <main>
+        {/* 0. TOP EVENT POSTER BANNER SECTION (Auto-hidden after 2027-01-10 23:59 KST) */}
+        {promoState.isVisible && (
+          <section
+            id="topPromoBannerSection"
+            aria-label="롯데하이마트 경기광주점 새해 첫 오픈 특별 행사 안내"
+            className="bg-poster-navy text-on-ink border-b border-poster-navy-rule"
+          >
+            <div className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-7">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 lg:gap-8">
+                <div className="space-y-2.5 sm:space-y-3 min-w-0">
+                  {/* Top Small Label + Dynamic D-Day Countdown */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-poster-navy-card border border-poster-navy-rule text-xs font-bold text-on-ink whitespace-nowrap">
+                      롯데하이마트 경기광주점 · 새해 첫 오픈
+                    </span>
+                    <span
+                      role="status"
+                      className="inline-flex items-center px-2.5 py-1 rounded-md bg-accent text-accent-ink text-xs font-extrabold tabular-nums whitespace-nowrap"
+                    >
+                      {promoState.countdownLabel}
+                    </span>
+                  </div>
+
+                  {/* Main Headline (58% >= 2x size & Red Highlight) */}
+                  <h2 className="text-[20px] sm:text-[28px] lg:text-[32px] font-black text-on-ink tracking-tight leading-[1.2] break-keep">
+                    웨딩·이사·입주 가전 최대{' '}
+                    <span className="inline-block text-[44px] sm:text-[60px] lg:text-[68px] font-black text-poster-red leading-none tracking-tight align-baseline tabular-nums">
+                      58%
+                    </span>{' '}
+                    혜택
+                  </h2>
+
+                  {/* Sub Copy (789 >= 2x size & Red Highlight) */}
+                  <div className="rounded-2xl bg-poster-navy-card border border-poster-navy-rule px-3.5 py-2.5 sm:px-5 sm:py-3.5 space-y-1.5">
+                    <p className="text-[13px] sm:text-[15px] font-bold text-on-ink/90 leading-snug break-keep tabular-nums">
+                      <span className="inline-block">7품목 오픈 한정 패키지 정상 합산 1,711만 원 → </span>
+                      <span className="inline-block whitespace-nowrap">
+                        <span>혜택 체감가 </span>
+                        <strong className="text-[32px] sm:text-[42px] font-black text-poster-red leading-none tracking-tight align-baseline">
+                          789
+                        </strong>
+                        <strong className="text-[18px] sm:text-[22px] font-black text-poster-red ml-0.5">만 원</strong>
+                      </span>
+                    </p>
+
+                    {/* Event Period Highlight + Support Copy */}
+                    <div className="pt-1.5 border-t border-poster-navy-rule flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-3">
+                      <p className="text-[14px] sm:text-base font-black text-poster-red tabular-nums whitespace-nowrap">
+                        2027. 1. 1(금) ~ 1. 10(일) 단 10일간
+                      </p>
+                      <p className="text-xs sm:text-[13px] font-semibold text-on-ink/90 break-keep">
+                        사전 예약 시 대기 0분 전담 상담 · 20세트 한정 특가 우선 배정
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Primary CTA + Mandatory Condition Footnote */}
+                <div className="lg:w-[330px] shrink-0 space-y-2">
+                  <button
+                    type="button"
+                    onClick={handlePromoBannerReserve}
+                    className="w-full h-12 sm:h-14 px-6 rounded-2xl bg-accent hover:bg-accent-hover text-accent-ink text-base sm:text-[17px] font-black transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    30초 사전 예약하기
+                  </button>
+                  <p className="text-[11px] text-on-ink/70 leading-relaxed break-keep">
+                    ※ 제조사 프로모션·한정 수량 및 제휴카드 캐시백(전월 실적 등 조건 충족 시) 기준 체감가이며, 소진 시 조기 종료될 수 있습니다.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* 2. SECTION 1: FLAGSHIP SHOWROOM KEY-ART HERO STAGE + FLOATING PURE-WHITE RESERVATION CARD */}
         <section aria-label="경기광주점 플래그십 안내 및 간편 상담 예약" className="relative bg-paper pb-6 sm:pb-10 lg:pb-0">
           <div
@@ -2091,22 +2219,15 @@ export default function App() {
         <div
           role="region"
           aria-label="하단 빠른 상담 예약 바"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-rule px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-poster-navy border-t border-poster-navy-rule px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
         >
-          <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <strong className="block text-xs font-extrabold text-ink truncate">
-                {currentSelectedCategory.name}
-                {selectedChecks.length > 0 ? ` (${selectedChecks.length}건 선택됨)` : ''}
-              </strong>
-              <span className="block text-[11px] text-muted truncate">사전예약 전용 특별 혜택 적용</span>
-            </div>
+          <div className="max-w-xl mx-auto">
             <button
               type="button"
-              onClick={scrollToForm}
-              className="h-10 px-4 rounded-xl bg-accent hover:bg-accent-hover text-accent-ink text-xs font-extrabold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              onClick={promoState.isVisible ? handlePromoBannerReserve : scrollToForm}
+              className="w-full h-12 px-5 rounded-xl bg-accent hover:bg-accent-hover text-accent-ink text-[15px] font-black transition-colors cursor-pointer whitespace-nowrap"
             >
-              맞춤 예약 바로가기
+              30초 사전 예약하기
             </button>
           </div>
         </div>
