@@ -137,7 +137,7 @@ export default function App() {
   const [custPhone, setCustPhone] = useState<string>('');
   const [customerNote, setCustomerNote] = useState<string>('');
   const [noteOpen, setNoteOpen] = useState<boolean>(false);
-  const [privacyAgreed, setPrivacyAgreed] = useState<boolean>(true);
+  const [privacyAgreed, setPrivacyAgreed] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<{ field?: 'name' | 'phone' | 'privacy'; msg: string } | null>(null);
   const [completedData, setCompletedData] = useState<{
@@ -498,6 +498,7 @@ export default function App() {
     setBookingSubmitted(false);
     setCompletedData(null);
     setSelectedChecks([]);
+    setPrivacyAgreed(false);
   };
 
   const currentSelectedCategory =
