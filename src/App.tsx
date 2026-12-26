@@ -134,6 +134,8 @@ export default function App() {
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const submitInFlightRef = useRef<boolean>(false);
+  const lastSubmittedSnapRef = useRef<{ fingerprint: string; ts: number } | null>(null);
 
   const [trafficSource, setTrafficSource] = useState<{ source?: string; campaign?: string }>({});
 
@@ -406,7 +408,7 @@ export default function App() {
 
   const handleSubmitReservation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || submitInFlightRef.current) return;
     setFormError(null);
 
     if (!custName.trim() || custName.trim().length < 2) {
@@ -427,44 +429,92 @@ export default function App() {
       return;
     }
 
-    setIsSubmitting(true);
     const currentCat = SERVICE_CATEGORIES.find((c) => c.id === selectedServiceId) || SERVICE_CATEGORIES[0];
     const checksSummary = selectedChecks.length > 0 ? selectedChecks.join(', ') : '기본 상담';
+    const cleanNote = customerNote.trim() || '없음';
+    const currentFingerprint = [
+      rawPhone,
+      custName.trim(),
+      currentCat.name,
+      checksSummary,
+      consultationType,
+      cleanNote,
+    ].join('|');
 
-    try {
-      trackMetaEvent('Lead', {
-        content_name: currentCat.name,
-        content_category: currentCat.id,
-        consultation_type: consultationType,
-        value: 1,
-        currency: 'KRW',
-      });
+    const nowMs = Date.now();
+    const isFollowUpUpdate = Boolean(
+      completedData && completedData.phone.replace(/[^0-9]/g, '') === rawPhone,
+    );
 
-      if (GAS_RESERVATION_WEBHOOK_URL) {
-        const formData = new FormData();
-        formData.append('상담종류', currentCat.name);
-        formData.append('체크사항', checksSummary);
-        formData.append('상담방식', consultationType);
-        formData.append('고객명', custName.trim());
-        formData.append('연락처', custPhone.trim());
-        formData.append('문의사항', customerNote.trim() || '없음');
-        formData.append('접수일시', new Date().toLocaleString('ko-KR'));
-        formData.append('유입채널', trafficSource.source || '직접 방문');
-        formData.append('광고캠페인', trafficSource.campaign || '기본');
-        formData.append('매장명', '롯데하이마트 경기광주점');
-        formData.append('매장전화', '031-767-1044');
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(
+      now.getDate(),
+    ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-        void fetch(GAS_RESERVATION_WEBHOOK_URL, { method: 'POST', mode: 'no-cors', body: formData });
-      }
-
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(
-        now.getDate(),
-      ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
+    // 3분 이내 완전히 동일한 내용 재클릭·연타 시 서버 중복 행 생성 원천 차단
+    if (
+      lastSubmittedSnapRef.current &&
+      lastSubmittedSnapRef.current.fingerprint === currentFingerprint &&
+      nowMs - lastSubmittedSnapRef.current.ts < 180_000
+    ) {
       setCompletedData({
         serviceName: currentCat.name,
         checks: selectedChecks.length > 0 ? selectedChecks : ['1:1 맞춤 종합 비교견적'],
+        consultationType,
+        name: custName.trim(),
+        phone: custPhone.trim(),
+        submittedAt: completedData?.submittedAt || dateStr,
+      });
+      setBookingSubmitted(true);
+      return;
+    }
+
+    submitInFlightRef.current = true;
+    setIsSubmitting(true);
+
+    try {
+      if (!isFollowUpUpdate) {
+        trackMetaEvent('Lead', {
+          content_name: currentCat.name,
+          content_category: currentCat.id,
+          consultation_type: consultationType,
+          value: 1,
+          currency: 'KRW',
+        });
+      }
+
+      if (GAS_RESERVATION_WEBHOOK_URL) {
+        const payloadObj = {
+          action: 'upsertLead',
+          상담종류: currentCat.name,
+          체크사항: checksSummary,
+          상담방식: consultationType,
+          고객명: custName.trim(),
+          연락처: custPhone.trim(),
+          문의사항: cleanNote,
+          접수일시: now.toLocaleString('ko-KR'),
+          유입채널: trafficSource.source || '직접 방문',
+          광고캠페인: trafficSource.campaign || '기본',
+          매장명: '롯데하이마트 경기광주점',
+          매장전화: '031-767-1044',
+        };
+
+        await fetch(GAS_RESERVATION_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadObj),
+        });
+      }
+
+      lastSubmittedSnapRef.current = { fingerprint: currentFingerprint, ts: Date.now() };
+
+      const prevChecks = completedData && isFollowUpUpdate ? completedData.checks.filter((c) => c !== '1:1 맞춤 종합 비교견적') : [];
+      const mergedChecks = Array.from(new Set([...prevChecks, ...selectedChecks]));
+
+      setCompletedData({
+        serviceName: currentCat.name,
+        checks: mergedChecks.length > 0 ? mergedChecks : ['1:1 맞춤 종합 비교견적'],
         consultationType,
         name: custName.trim(),
         phone: custPhone.trim(),
@@ -477,15 +527,13 @@ export default function App() {
         msg: '일시적인 통신 오류가 발생했습니다. 잠시 후 다시 시도하거나 매장 전화(031-767-1044)로 문의해 주세요.',
       });
     } finally {
+      submitInFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const handleResetBooking = () => {
     setBookingSubmitted(false);
-    setCompletedData(null);
-    setSelectedChecks([]);
-    setPrivacyAgreed(false);
   };
 
   const currentSelectedCategory =
@@ -792,7 +840,7 @@ export default function App() {
                         onClick={handleResetBooking}
                         className="w-full h-12 rounded-xl bg-ink hover:bg-ink-hover text-on-ink text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        추가 상담 예약하기
+                        희망 품목 추가 · 예약내용 변경
                       </button>
                     </div>
                   ) : (
@@ -1026,12 +1074,19 @@ export default function App() {
                       <div className="space-y-2.5 pt-0.5">
                         <button
                           type="submit"
+                          disabled={isSubmitting}
                           aria-busy={isSubmitting}
-                          className={`w-full h-14 px-5 rounded-2xl text-accent-ink text-base sm:text-[17px] font-black tracking-tight transition-colors cursor-pointer whitespace-nowrap ${
-                            isSubmitting ? 'bg-accent/70' : 'bg-accent hover:bg-accent-hover'
+                          className={`w-full h-14 px-5 rounded-2xl text-accent-ink text-base sm:text-[17px] font-black tracking-tight transition-colors whitespace-nowrap ${
+                            isSubmitting
+                              ? 'bg-accent/70 cursor-not-allowed'
+                              : 'bg-accent hover:bg-accent-hover cursor-pointer'
                           }`}
                         >
-                          {isSubmitting ? '예약 접수 중...' : '1:1 상담 예약하기'}
+                          {isSubmitting
+                            ? '예약 접수 중...'
+                            : completedData && completedData.phone.replace(/[^0-9]/g, '') === custPhone.replace(/[^0-9]/g, '')
+                            ? '선택 품목 반영 · 예약 업데이트'
+                            : '1:1 상담 예약하기'}
                         </button>
 
                         <div className="flex items-center justify-between gap-2 pt-1 text-xs text-muted">
@@ -1761,7 +1816,8 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       setSelectedServiceId('appliance');
-                      setSelectedChecks(['가전 구독(케어)']);
+                      setSelectedChecks((prev) => (prev.includes('가전 구독(케어)') ? prev : [...prev, '가전 구독(케어)']));
+                      setBookingSubmitted(false);
                       scrollToForm();
                     }}
                     className="w-full h-11 px-4 rounded-xl bg-field hover:bg-field-hover text-ink text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap"
