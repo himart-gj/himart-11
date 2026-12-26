@@ -129,6 +129,17 @@ export const PhoneIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h
   </svg>
 );
 
+export const KakaoIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M12 4C6.9 4 2.8 7.2 2.8 11.2c0 2.6 1.7 4.8 4.4 6.1-.2.7-.7 2.5-.8 2.9-.1.5.2.5.4.3.2-.1 2.5-1.7 3.5-2.4.6.1 1.1.1 1.7.1 5.1 0 9.2-3.2 9.2-7.2S17.1 4 12 4z" />
+  </svg>
+);
+
 export const CheckIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5' }) => (
   <svg
     viewBox="0 0 24 24"
@@ -156,6 +167,36 @@ export const ChevronDownIcon: React.FC<{ className?: string }> = ({ className = 
     aria-hidden="true"
   >
     <polyline points="6 9 12 15 18 9" />
+  </svg>
+);
+
+export const ChevronLeftIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2.2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <polyline points="15 18 9 12 15 6" />
+  </svg>
+);
+
+export const ChevronRightIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2.2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <polyline points="9 18 15 12 9 6" />
   </svg>
 );
 

@@ -1,6 +1,6 @@
 /* Hallmark · theme: manifesto (deal) · shape: app screen · posture: restrained */
-/* Hallmark · dismissed 49 · showroom floor and multi-option selection buttons intentionally wrap two-line labels on narrow mobile screens */
-/* Hallmark · dropped setTheme, setActiveMainTab, handleMove, onClick={onClick}, 상단_길찾기, 상단_카톡문의, 상단_네이버톡톡, 히어로실사_쇼룸투어진입, A·B동 매장 쇼룸 투어 탭 · unified hidden two-mode tabs into one clean progressive flagship layout and moved rainbow header buttons into the clean store concierge section */
+/* Hallmark · dismissed 49 · showroom floor and accordion buttons intentionally wrap two-line labels on narrow mobile screens */
+/* Hallmark · dropped handleSelectBuilding, handleSelectFloor, setShowFloorOverviewPhoto, setShowroomViewMode, 완료_네이버톡톡, benefitHubSection, handlePromoBannerReserve, topPromoBannerSection · unified top event banner into modular event/regular flagship hero and replaced multi-photo showroom gallery with 3-slide swipe deck */
 @import "tailwindcss";
 
 @theme {
@@ -17,30 +17,31 @@
   --color-rule: oklch(0.922 0.007 255);
   --color-rule-strong: oklch(0.860 0.010 255);
 
-  --color-ink: oklch(0.205 0.015 258);
-  --color-ink-hover: oklch(0.275 0.018 258);
-  --color-ink-2: oklch(0.455 0.016 256);
-  --color-muted: oklch(0.595 0.014 255);
+  --color-ink: oklch(0.185 0.014 258);
+  --color-ink-hover: oklch(0.265 0.018 258);
+  --color-ink-2: oklch(0.445 0.016 256);
+  --color-muted: oklch(0.585 0.014 255);
   --color-subtle: oklch(0.710 0.012 255);
   --color-on-ink: oklch(0.994 0.005 255);
 
-  /* Crisp Midnight Cool Titanium Navy (Zero Warm Brown) */
-  --color-obsidian: oklch(0.205 0.018 260);
-  --color-obsidian-card: oklch(0.265 0.020 260);
-  --color-obsidian-rule: oklch(0.345 0.020 260);
-  --color-poster-navy: oklch(0.185 0.036 258);
-  --color-poster-navy-card: oklch(0.235 0.038 258);
-  --color-poster-navy-rule: oklch(0.330 0.038 258);
-  --color-poster-red: oklch(0.625 0.228 25.5);
+  /* Himart Flagship Deep Black / Obsidian Stage */
+  --color-obsidian: oklch(0.155 0.014 258);
+  --color-obsidian-surface: oklch(0.215 0.016 258);
+  --color-obsidian-rule: oklch(0.315 0.018 258);
 
-  /* Single Brand Accent: Crisp Lotte Himart Crimson Red */
-  --color-accent: oklch(0.545 0.218 25.5);
-  --color-accent-hover: oklch(0.485 0.205 25.5);
+  /* Lotte Himart Crimson Red */
+  --color-accent: oklch(0.545 0.222 25.5);
+  --color-accent-hover: oklch(0.485 0.208 25.5);
   --color-accent-ink: oklch(0.996 0.005 255);
   --color-accent-soft: oklch(0.968 0.014 24);
   --color-accent-rule: oklch(0.895 0.040 24);
 
-  /* Calm Trust Cool Blue & Subtle Live Dot */
+  /* Benefit Number Gold / Yellow Highlight */
+  --color-gold: oklch(0.865 0.168 86);
+  --color-gold-deep: oklch(0.515 0.135 76);
+  --color-gold-soft: oklch(0.968 0.028 86);
+
+  /* Calm Trust Cool Blue & Live Status Dot */
   --color-positive: oklch(0.465 0.130 255);
   --color-positive-soft: oklch(0.966 0.014 255);
   --color-positive-rule: oklch(0.888 0.036 255);
@@ -125,6 +126,24 @@
 
 .break-keep {
   word-break: keep-all;
+}
+
+.hero-fluid-title {
+  font-size: clamp(1.95rem, 5.4vw, 3.85rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.hero-fluid-regular-title {
+  font-size: clamp(1.75rem, 4.6vw, 3.35rem);
+  line-height: 1.14;
+  letter-spacing: -0.038em;
+}
+
+.section-fluid-title {
+  font-size: clamp(1.55rem, 3.6vw, 2.55rem);
+  line-height: 1.16;
+  letter-spacing: -0.035em;
 }
 
 .no-scrollbar::-webkit-scrollbar {
